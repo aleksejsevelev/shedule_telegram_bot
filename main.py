@@ -33,20 +33,36 @@ def save_file(filepath, url):
 
 
 def fetch_tomorrow_shedule(update, context):
-    filename = f'changes_{tomorrow_date}_5-11.xls'
-    filepath = f'shedules/{filename}'
-    url = f'https://school-200.ru/doc/schedule/2024-2025/{filename}'
-    chat_id = update.message.chat_id
     bot = telegram.Bot(token=TOKEN)
-    try:
-        save_file(filepath, url)
-        shutil.rmtree('./shedules', ignore_errors=True)
-        os.makedirs('shedules')
-        with open(filepath, 'rb') as shedule:
-            bot.send_document(chat_id=chat_id, document=shedule)
-        time.sleep(57600)
-    except requests.exceptions.HTTPError:
-        time.sleep(300)
+    chat_id = update.message.chat_id
+    send_start_messages(bot, chat_id)
+    while True:
+        filename = f'changes_{tomorrow_date}_5-11.xls'
+        filepath = f'shedules/{filename}'
+        url = f'https://school-200.ru/doc/schedule/2025-2026/{filename}'
+        try:
+            save_file(filepath, url)
+            shutil.rmtree('./shedules', ignore_errors=True)
+            os.makedirs('shedules')
+            save_file(filepath, url)
+            with open(filepath, 'rb') as shedule:
+                bot.send_document(chat_id=chat_id, document=shedule)
+            bot.send_message(chat_id=chat_id, text='⬆️Расписание на '+tomorrow_date+'⬆️')
+            time.sleep(57600)
+        except requests.exceptions.HTTPError:
+            time.sleep(300)
+
+
+def send_start_messages(bot, chat_id):
+    bot.send_message(chat_id=chat_id, text='''👋 Привет! Я твой личный бот-помошник.
+Я помогу облегчить твою школьную жизнь. Со мной тебе больше не нужно будет постоянно проверять сайт школы с целью найти там свежее расписание, это за тебя сделаю я!
+Как только на сайте появится новое расписание я сразу скину его тебе.
+После этого сообщения тебе больше ничего не нужно делать, расписание будет само появляться в этом чате.
+Вот последнее актуальное расписание ⬇️''')
+    filename = 'shedules/' + os.listdir('shedules')[0]
+    with open(filename, 'rb') as shedule:
+        bot.send_document(chat_id=chat_id, document=shedule)
+    bot.send_message(chat_id=chat_id, text='⬆️Расписание на '+os.listdir('shedules')[0][8:18]+'⬆️')
 
 
 def main():
@@ -54,7 +70,7 @@ def main():
     threading.Thread(target=get_tomorrow_date, daemon=True).start()
     updater = Updater(TOKEN)
     dispatcher = updater.dispatcher
-    dispatcher.add_handler(CommandHandler("start", fetch_tomorrow_shedule))
+    dispatcher.add_handler(CommandHandler('start', fetch_tomorrow_shedule))
     updater.start_polling()
     updater.idle()
 
