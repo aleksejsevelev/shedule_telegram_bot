@@ -4,7 +4,7 @@ import time
 import os
 import shutil
 import telegram
-import re
+import pandas as pd
 from bs4 import BeautifulSoup
 from telegram.ext import Updater, CommandHandler
 
@@ -39,18 +39,21 @@ def fetch_tomorrow_shedule(update, context):
         shedule_url = url + all_a[98].get('href')
         filename = f'schedule_{tomorrow_date}_5-11.xls'
         filepath = f'shedules/{filename}'
-        match = re.search(r"\d{2}-\d{2}-\d{4}", shedule_url)
-        date = match.group(0)
-        if date == tomorrow_date:
-            save_file(filepath, shedule_url)
-            shutil.rmtree('./shedules', ignore_errors=True)
+        save_file(filepath, shedule_url)
+        first_file = pd.read_excel('shedules/actual_changes.xls')
+        second_file = pd.read_excel(filepath)
+        first_file = first_file.to_json()
+        second_file = second_file.to_json()
+        if first_file != second_file:
+            shutil.rmtree('shedules', ignore_errors=True)
             os.makedirs('shedules')
             save_file(filepath, shedule_url)
             with open(filepath, 'rb') as shedule:
                 bot.send_document(chat_id=chat_id, document=shedule)
             bot.send_message(chat_id=chat_id, text='⬆️Расписание на '+tomorrow_date+'⬆️')
-            time.sleep(57600)
+            os.rename(filepath, 'shedules/actual_changes.xls')
         else:
+            os.remove(filepath)
             time.sleep(300)
 
 
