@@ -5,8 +5,8 @@ import os
 import shutil
 import telegram
 import pandas as pd
-from bs4 import BeautifulSoup
 from telegram.ext import Updater, CommandHandler
+from tools import get_shedule_link
 
 
 TOKEN = '7218907002:AAGV_ZMznbohSyLuO9Ex4xMVnKOLFm-NacM'
@@ -33,10 +33,7 @@ def fetch_tomorrow_shedule(update, context):
     while True:
         tomorrow_date = get_tomorrow_date()
         url = 'https://school-200.ru'
-        page = requests.get(url)
-        soup = BeautifulSoup(page.text, 'html.parser')
-        all_a = soup.findAll('a')
-        shedule_url = url + all_a[98].get('href')
+        shedule_url = get_shedule_link(url)
         filename = f'schedule_{tomorrow_date}_5-11.xls'
         filepath = f'shedules/{filename}'
         save_file(filepath, shedule_url)
@@ -61,7 +58,8 @@ def send_start_message(bot, chat_id):
     bot.send_message(chat_id=chat_id, text='''👋 Привет! Я твой личный бот-помощник.
 Я помогу облегчить твою школьную жизнь. Со мной тебе больше не нужно будет постоянно проверять сайт школы с целью найти там свежее расписание, это за тебя сделаю я!
 Как только на сайте появится новое расписание я сразу скину его тебе.
-После этого сообщения тебе больше ничего не нужно делать, расписание будет само появляться в этом чате.''')
+После этого сообщения тебе больше ничего не нужно делать, расписание будет само появляться в этом чате.
+(Мишенька иди нахуй)''')
 
 
 def main():

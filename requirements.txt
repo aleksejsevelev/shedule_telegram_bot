@@ -3,3 +3,6 @@ DateTime==5.5
 python-telegram-bot==13.0.0
 dotenv==0.9.9
 beautifulsoup4==4.13.4
+xlrd==2.0.2
+pandas==2.3.3
+urllib3==2.5.0
