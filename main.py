@@ -1,29 +1,45 @@
 import requests
-import datetime
 import time
+import json
 import os
 import shutil
 import telegram
 import pandas as pd
+from bs4 import BeautifulSoup
+from urllib.parse import urljoin
 from telegram.ext import Updater, CommandHandler
-from tools import get_shedule_link
+from tools import get_tomorrow_date, save_file
 
 
 TOKEN = '7218907002:AAGV_ZMznbohSyLuO9Ex4xMVnKOLFm-NacM'
 
 
-def get_tomorrow_date():
-    today_date = datetime.date.today()
-    tomorrow_date = today_date + datetime.timedelta(days=1)
-    tomorrow_date = datetime.datetime.strptime(str(tomorrow_date), '%Y-%m-%d').strftime('%d-%m-%Y')
-    return tomorrow_date
-
-
-def save_file(filepath, url):
+def get_shedule_link(url):
     response = requests.get(url)
-    response.raise_for_status()
-    with open(filepath, 'wb') as file:
-        file.write(response.content)
+    response.encoding = 'utf-8'
+    soup = BeautifulSoup(response.text, 'html.parser')
+    all_links = soup.find_all('a', href=True)
+    data = {
+        "site": "school-200.ru",
+        "title": soup.title.text if soup.title else "Нет заголовка",
+        "total_links": len(all_links),
+        "links": {}
+    }
+    for i, link in enumerate(all_links, 1):
+        link_text = link.get_text(strip=True)
+        link_href = link.get('href')
+        absolute_url = urljoin(url, link_href)
+        if link_text:
+            key_base = link_text.replace(' ', '_').replace('/', '_').lower()[:30]
+            key = key_base
+        else:
+            key = "no_text"
+        data["links"][key] = {
+            "url": absolute_url
+        }
+    result = json.dumps(data, ensure_ascii=False, indent=2)
+    result = json.loads(result)
+    return result["links"]["—_5-11_классы_—"]['url']
 
 
 def fetch_tomorrow_shedule(update, context):
@@ -58,8 +74,7 @@ def send_start_message(bot, chat_id):
     bot.send_message(chat_id=chat_id, text='''👋 Привет! Я твой личный бот-помощник.
 Я помогу облегчить твою школьную жизнь. Со мной тебе больше не нужно будет постоянно проверять сайт школы с целью найти там свежее расписание, это за тебя сделаю я!
 Как только на сайте появится новое расписание я сразу скину его тебе.
-После этого сообщения тебе больше ничего не нужно делать, расписание будет само появляться в этом чате.
-(Мишенька иди нахуй)''')
+После этого сообщения тебе больше ничего не нужно делать, расписание будет само появляться в этом чате.''')
 
 
 def main():
