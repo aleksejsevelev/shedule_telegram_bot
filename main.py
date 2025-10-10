@@ -50,8 +50,12 @@ def fetch_tomorrow_shedule(update, context):
         tomorrow_date = get_tomorrow_date()
         url = 'https://school-200.ru'
         shedule_url = get_shedule_link(url)
-        filename = f'schedule_{tomorrow_date}_5-11.xls'
-        filepath = f'shedules/{filename}'
+        base_filename = f'schedule_{tomorrow_date}_5-11'
+        filepath = f'shedules/{base_filename}.xls'
+        counter = 1
+        while os.path.exists(filepath):
+            counter += 1
+            filepath = f'shedules/{base_filename}_{counter}.xls'
         save_file(filepath, shedule_url)
         first_file = pd.read_excel('shedules/actual_changes.xls')
         second_file = pd.read_excel(filepath)
@@ -60,11 +64,20 @@ def fetch_tomorrow_shedule(update, context):
         if first_file != second_file:
             shutil.rmtree('shedules', ignore_errors=True)
             os.makedirs('shedules')
-            save_file(filepath, shedule_url)
-            with open(filepath, 'rb') as shedule:
+            final_filepath = f'shedules/{base_filename}.xls'
+            counter = 1
+            while os.path.exists(final_filepath):
+                counter += 1
+                final_filepath = f'shedules/{base_filename}({counter}).xls'
+            save_file(final_filepath, shedule_url)
+            with open(final_filepath, 'rb') as shedule:
                 bot.send_document(chat_id=chat_id, document=shedule)
-            bot.send_message(chat_id=chat_id, text='⬆️Расписание на '+tomorrow_date+'⬆️')
-            os.rename(filepath, 'shedules/actual_changes.xls')
+            if counter > 1:
+                version_text = '(повторное изменение)'
+            else:
+                version_text = ''
+            bot.send_message(chat_id=chat_id, text=f'⬆️Расписание на {tomorrow_date}{version_text}⬆️')
+            os.rename(final_filepath, 'shedules/actual_changes.xls')
         else:
             os.remove(filepath)
             time.sleep(300)
