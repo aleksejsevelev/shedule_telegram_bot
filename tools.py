@@ -10,7 +10,7 @@ def get_tomorrow_date():
 
 
 def save_file(filepath, url):
-    response = requests.get(url)
+    response = requests.get(url, timeout=30)
     response.raise_for_status()
     with open(filepath, 'wb') as file:
         file.write(response.content)

@@ -15,7 +15,7 @@ TOKEN = '7218907002:AAGV_ZMznbohSyLuO9Ex4xMVnKOLFm-NacM'
 
 
 def get_shedule_link(url):
-    response = requests.get(url)
+    response = requests.get(url, timeout=30)
     soup = BeautifulSoup(response.text, 'html.parser')
     all_links = soup.find_all('a', href=True)
     data = {
