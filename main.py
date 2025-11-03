@@ -68,13 +68,13 @@ def fetch_tomorrow_shedule(update, context):
         first_file = first_file.to_json()
         second_file = second_file.to_json()
         if first_file != second_file:
-            shutil.rmtree('shedules', ignore_errors=True)
-            os.makedirs('shedules')
             final_filepath = f'shedules/{base_filename}.xls'
             counter = 1
             while os.path.exists(final_filepath):
                 counter += 1
                 final_filepath = f'shedules/{base_filename}({counter}).xls'
+            shutil.rmtree('shedules', ignore_errors=True)
+            os.makedirs('shedules')
             save_file(final_filepath, shedule_url)
             with open(final_filepath, 'rb') as shedule:
                 bot.send_document(chat_id=chat_id, document=shedule)

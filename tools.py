@@ -3,9 +3,9 @@ import requests
 
 
 def get_tomorrow_date():
-    today_date = datetime.date.today()
-    tomorrow_date = today_date + datetime.timedelta(days=1)
-    tomorrow_date = datetime.datetime.strptime(str(tomorrow_date), '%Y-%m-%d').strftime('%d-%m-%Y')
+    today_date = datetime.datetime.now()
+    tomorrow_date = today_date + datetime.timedelta(days=1) + datetime.timedelta(hours=5)
+    tomorrow_date = datetime.datetime.strptime(str(tomorrow_date), '%Y-%m-%d %H:%M:%S.%f').strftime('%d-%m-%Y')
     return tomorrow_date
 
 
