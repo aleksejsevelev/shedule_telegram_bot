@@ -11,16 +11,18 @@ from telegram.ext import Updater, CommandHandler
 from tools import get_tomorrow_date, save_file
 
 
-TOKEN = '7218907002:AAGV_ZMznbohSyLuO9Ex4xMVnKOLFm-NacM'
+TOKEN = '7218907002:AAF2rhgWyWKFjLGn1pRac-S3nekKQjg5zPI'
 
 
 def get_shedule_link(url):
-    response = requests.get(url, timeout=30)
-    response.raise_for_status()
+    with requests.Session() as session:
+        session.trust_env = False
+        response = session.get(url, timeout=30)
+        response.raise_for_status()
     soup = BeautifulSoup(response.text, 'html.parser')
     all_links = soup.find_all('a', href=True)
     data = {
-        "site": "school-200.ru",
+        "site": "https://school-200.ru",
         "title": soup.title.text if soup.title else "Нет заголовка",
         "total_links": len(all_links),
         "links": {}
@@ -48,8 +50,8 @@ def send_start_message(bot, chat_id):
 
 def fetch_tomorrow_shedule(update, context):
     try:
-        bot = telegram.Bot(token=TOKEN)
-        chat_id = update.message.chat_id
+        bot = context.bot
+        chat_id = update.effective_chat.id
         send_start_message(bot, chat_id)
         while True:
             tomorrow_date = get_tomorrow_date()
@@ -92,7 +94,8 @@ def fetch_tomorrow_shedule(update, context):
 
 def main():
     os.makedirs('shedules', exist_ok=True)
-    updater = Updater(TOKEN)
+    proxy = {'proxy_url': 'socks5h://127.0.0.1:1080'}
+    updater = Updater(TOKEN, request_kwargs=proxy)
     dispatcher = updater.dispatcher
     dispatcher.add_handler(CommandHandler('start', fetch_tomorrow_shedule))
     updater.start_polling()
