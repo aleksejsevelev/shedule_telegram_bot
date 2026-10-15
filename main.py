@@ -3,7 +3,6 @@ import time
 import json
 import os
 import shutil
-import telegram
 import pandas as pd
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin
@@ -15,33 +14,39 @@ TOKEN = '7218907002:AAF2rhgWyWKFjLGn1pRac-S3nekKQjg5zPI'
 
 
 def get_shedule_link(url):
-    with requests.Session() as session:
-        session.trust_env = False
-        response = session.get(url, timeout=30)
-        response.raise_for_status()
-    soup = BeautifulSoup(response.text, 'html.parser')
-    all_links = soup.find_all('a', href=True)
-    data = {
-        "site": "https://school-200.ru",
-        "title": soup.title.text if soup.title else "Нет заголовка",
-        "total_links": len(all_links),
-        "links": {}
-    }
-    for i, link in enumerate(all_links, 1):
-        link_text = link.get_text(strip=True)
-        link_href = link.get('href')
-        absolute_url = urljoin(url, link_href)
-        if link_text:
-            key_base = link_text.replace(' ', '_').replace('/', '_').lower()[:30]
-            key = key_base
-        else:
-            key = "no_text"
-        data["links"][key] = {
-            "url": absolute_url
-        }
-    result = json.dumps(data, ensure_ascii=False, indent=2)
-    result = json.loads(result)
-    return result["links"]["—_5-11_классы_—"]['url']
+    a = 0
+    while a != 1:
+        try:
+            with requests.Session() as session:
+                session.trust_env = False
+                response = session.get(url, timeout=30)
+                response.raise_for_status()
+            soup = BeautifulSoup(response.text, 'html.parser')
+            all_links = soup.find_all('a', href=True)
+            data = {
+                "site": "https://school-200.ru",
+                "title": soup.title.text if soup.title else "Нет заголовка",
+                "total_links": len(all_links),
+                "links": {}
+            }
+            for i, link in enumerate(all_links, 1):
+                link_text = link.get_text(strip=True)
+                link_href = link.get('href')
+                absolute_url = urljoin(url, link_href)
+                if link_text:
+                    key_base = link_text.replace(' ', '_').replace('/', '_').lower()[:30]
+                    key = key_base
+                else:
+                    key = "no_text"
+                data["links"][key] = {
+                    "url": absolute_url
+                }
+            result = json.dumps(data, ensure_ascii=False, indent=2)
+            result = json.loads(result)
+            a += 1
+            return result["links"]["—_5-11_классы_—"]['url']
+        except Exception:
+            continue
 
 
 def send_start_message(bot, chat_id):
@@ -87,8 +92,8 @@ def fetch_tomorrow_shedule(update, context):
                     os.rename(filepath, 'shedules/actual_changes.xls')
             else:
                 os.remove(filepath)
-                time.sleep(300)
-    except telegram.error.NetworkError:
+                time.sleep(10)
+    except Exception:
         time.sleep(10)
 
 
