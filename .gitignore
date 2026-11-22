@@ -1,2 +1,3 @@
 shedules
-secret_data.env
+.env
+chats.json

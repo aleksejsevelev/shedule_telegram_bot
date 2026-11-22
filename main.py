@@ -3,14 +3,32 @@ import time
 import json
 import os
 import shutil
+import threading
 import pandas as pd
 from bs4 import BeautifulSoup
+from dotenv import load_dotenv
 from urllib.parse import urljoin
 from telegram.ext import Updater, CommandHandler
 from tools import get_tomorrow_date, save_file
 
 
-TOKEN = '7218907002:AAF2rhgWyWKFjLGn1pRac-S3nekKQjg5zPI'
+load_dotenv()
+TOKEN = os.environ['BOT_TOKEN']
+
+
+def load_chats():
+    if os.path.exists('chats.json'):
+        with open('chats.json', 'r') as f:
+            return json.load(f)
+    return []
+
+
+def save_chat(chat_id):
+    chats = load_chats()
+    if chat_id not in chats:
+        chats.append(chat_id)
+        with open('chats.json', 'w') as f:
+            json.dump(chats, f)
 
 
 def get_shedule_link(url):
@@ -53,12 +71,26 @@ def send_start_message(bot, chat_id):
     bot.send_message(chat_id=chat_id, text='Бот запущен')
 
 
-def fetch_tomorrow_shedule(update, context):
-    try:
-        bot = context.bot
-        chat_id = update.effective_chat.id
-        send_start_message(bot, chat_id)
-        while True:
+def start(update, context):
+    chat_id = update.effective_chat.id
+    save_chat(chat_id)
+    send_start_message(context.bot, chat_id)
+
+
+def send_to_all(bot, filepath, text):
+    for chat_id in load_chats():
+        try:
+            with open(filepath, 'rb') as shedule:
+                bot.send_document(chat_id=chat_id, document=shedule)
+            bot.send_message(chat_id=chat_id, text=text)
+        except Exception:
+            pass
+        time.sleep(0.05)
+
+
+def fetch_tomorrow_shedule(bot):
+    while True:
+        try:
             tomorrow_date = get_tomorrow_date()
             url = 'https://school-200.ru'
             shedule_url = get_shedule_link(url)
@@ -78,23 +110,19 @@ def fetch_tomorrow_shedule(update, context):
                     shutil.rmtree('shedules', ignore_errors=True)
                     os.makedirs('shedules')
                     save_file(filepath, shedule_url)
-                    with open(filepath, 'rb') as shedule:
-                        bot.send_document(chat_id=chat_id, document=shedule)
-                    bot.send_message(chat_id=chat_id, text='⬆️Расписание на '+tomorrow_date+'⬆️')
+                    send_to_all(bot, filepath, '⬆️Расписание на '+tomorrow_date+'⬆️')
                     os.rename(filepath, 'shedules/actual_changes.xls')
                 else:
                     shutil.rmtree('shedules', ignore_errors=True)
                     os.makedirs('shedules')
                     save_file(filepath, shedule_url)
-                    with open(filepath, 'rb') as shedule:
-                        bot.send_document(chat_id=chat_id, document=shedule)
-                    bot.send_message(chat_id=chat_id, text='⬆️Расписание на '+tomorrow_date+'(повторные изменения)⬆️')
+                    send_to_all(bot, filepath, '⬆️Повторные изменения в расписании⬆️')
                     os.rename(filepath, 'shedules/actual_changes.xls')
             else:
                 os.remove(filepath)
                 time.sleep(10)
-    except Exception:
-        time.sleep(10)
+        except Exception:
+            time.sleep(10)
 
 
 def main():
@@ -102,7 +130,8 @@ def main():
     proxy = {'proxy_url': 'socks5h://127.0.0.1:1080'}
     updater = Updater(TOKEN, request_kwargs=proxy)
     dispatcher = updater.dispatcher
-    dispatcher.add_handler(CommandHandler('start', fetch_tomorrow_shedule))
+    dispatcher.add_handler(CommandHandler('start', start))
+    threading.Thread(target=fetch_tomorrow_shedule, args=(updater.bot,), daemon=True).start()
     updater.start_polling()
     updater.idle()
 
