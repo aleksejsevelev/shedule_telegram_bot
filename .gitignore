@@ -1,3 +1,5 @@
 shedules
 .env
 chats.json
+.vscode
+__pycache__
