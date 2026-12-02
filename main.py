@@ -68,7 +68,14 @@ def get_shedule_link(url):
 
 
 def send_start_message(bot, chat_id):
-    bot.send_message(chat_id=chat_id, text='Бот запущен')
+    filepath = 'shedules/actual_changes.xls'
+    bot.send_message(chat_id=chat_id, text='''👋 Привет! Я твой личный бот-помощник.
+Я помогу облегчить твою школьную жизнь. Со мной тебе больше не нужно будет постоянно проверять сайт школы с целью найти там свежее расписание, это за тебя сделаю я!
+Как только появится новое расписание я сразу скину его тебе.
+После этого сообщения тебе больше ничего не нужно делать, расписание будет само появляться в этом чате.''')
+    with open(filepath, 'rb') as shedule:
+        bot.send_document(chat_id=chat_id, document=shedule)
+    bot.send_message(chat_id=chat_id, text='⬆️Последнее актуальное расписание⬆️')
 
 
 def start(update, context):
@@ -86,6 +93,19 @@ def send_to_all(bot, filepath, text):
         except Exception:
             pass
         time.sleep(0.05)
+
+
+def send_actual_changes(update, context):
+    chat_id = update.effective_chat.id
+    filepath = 'shedules/actual_changes.xls'
+    with open(filepath, 'rb') as shedule:
+        context.bot.send_document(chat_id=chat_id, document=shedule)
+    context.bot.send_message(chat_id=chat_id, text='⬆️Последнее актуальное расписание⬆️')
+
+
+def help(update, context):
+    chat_id = update.effective_chat.id
+    context.bot.send_message(chat_id=chat_id, text='Опишите свою проблему в форме: https://forms.gle/U7d5JZ3XpdEPpJ1o9')
 
 
 def fetch_tomorrow_shedule(bot):
@@ -131,6 +151,8 @@ def main():
     updater = Updater(TOKEN, request_kwargs=proxy)
     dispatcher = updater.dispatcher
     dispatcher.add_handler(CommandHandler('start', start))
+    dispatcher.add_handler(CommandHandler('actual', send_actual_changes))
+    dispatcher.add_handler(CommandHandler('help', help))
     threading.Thread(target=fetch_tomorrow_shedule, args=(updater.bot,), daemon=True).start()
     updater.start_polling()
     updater.idle()
