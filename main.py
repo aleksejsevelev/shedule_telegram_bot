@@ -2,6 +2,7 @@ import requests
 import time
 import json
 import os
+import re
 import shutil
 import threading
 import pandas as pd
@@ -9,7 +10,7 @@ from bs4 import BeautifulSoup
 from dotenv import load_dotenv
 from urllib.parse import urljoin
 from telegram.ext import Updater, CommandHandler
-from tools import get_tomorrow_date, save_file
+from tools import save_file
 
 
 load_dotenv()
@@ -67,6 +68,16 @@ def get_shedule_link(url):
             continue
 
 
+def get_shedule_date(filepath):
+    df = pd.read_excel(filepath, header=None, nrows=15)
+    for value in df.values.flatten():
+        if isinstance(value, str):
+            match = re.search(r'\bна\s+([А-Яа-яЁё]+,\s*\d{2}\.\d{2}\.\d{4})', value)
+            if match:
+                return match.group(1)
+    return None
+
+
 def send_start_message(bot, chat_id):
     filepath = 'shedules/actual_changes.xls'
     bot.send_message(chat_id=chat_id, text='''👋 Привет! Я твой личный бот-помощник.
@@ -111,12 +122,18 @@ def help(update, context):
 def fetch_tomorrow_shedule(bot):
     while True:
         try:
-            tomorrow_date = get_tomorrow_date()
             url = 'https://school-200.ru'
             shedule_url = get_shedule_link(url)
-            filename = f'schedule_{tomorrow_date}_5-11.xls'
+            tmp_path = 'shedules/new_shedule.xls'
+            save_file(tmp_path, shedule_url)
+            shedule_date = get_shedule_date(tmp_path)
+            old_date = get_shedule_date('shedules/actual_changes.xls')
+            if shedule_date:
+                filename = f'schedule_{shedule_date[-10:].replace(".", "-")}_5-11.xls'
+            else:
+                filename = 'schedule_5-11.xls'
             filepath = f'shedules/{filename}'
-            save_file(filepath, shedule_url)
+            os.replace(tmp_path, filepath)
             first_file = pd.read_excel('shedules/actual_changes.xls')
             second_file = pd.read_excel(filepath)
             first_file = first_file.to_json(force_ascii=False)
@@ -126,18 +143,18 @@ def fetch_tomorrow_shedule(bot):
             first_file = eval(first_file)
             second_file = eval(second_file)
             if first_file != second_file:
-                if first_file["Unnamed: 1"]["4"] != second_file["Unnamed: 1"]["4"]:
-                    shutil.rmtree('shedules', ignore_errors=True)
-                    os.makedirs('shedules')
-                    save_file(filepath, shedule_url)
-                    send_to_all(bot, filepath, '⬆️Расписание на '+tomorrow_date+'⬆️')
-                    os.rename(filepath, 'shedules/actual_changes.xls')
+                if old_date != shedule_date:
+                    if shedule_date:
+                        text = '⬆️Расписание на ' + shedule_date + '⬆️'
+                    else:
+                        text = '⬆️Новое расписание⬆️'
                 else:
-                    shutil.rmtree('shedules', ignore_errors=True)
-                    os.makedirs('shedules')
-                    save_file(filepath, shedule_url)
-                    send_to_all(bot, filepath, '⬆️Повторные изменения в расписании⬆️')
-                    os.rename(filepath, 'shedules/actual_changes.xls')
+                    text = '⬆️Повторные изменения в расписании⬆️'
+                shutil.rmtree('shedules', ignore_errors=True)
+                os.makedirs('shedules')
+                save_file(filepath, shedule_url)
+                send_to_all(bot, filepath, text)
+                os.rename(filepath, 'shedules/actual_changes.xls')
             else:
                 os.remove(filepath)
                 time.sleep(10)
