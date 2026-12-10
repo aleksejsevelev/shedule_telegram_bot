@@ -119,6 +119,11 @@ def help(update, context):
     context.bot.send_message(chat_id=chat_id, text='Опишите свою проблему в форме: https://forms.gle/U7d5JZ3XpdEPpJ1o9')
 
 
+def rate(update, context):
+    chat_id = update.effective_chat.id
+    context.bot.send_message(chat_id=chat_id, text='Оставьте свой отзыв в форме: https://forms.gle/VzpuHuX4tZBTjgC98')
+
+
 def fetch_tomorrow_shedule(bot):
     while True:
         try:
@@ -170,6 +175,7 @@ def main():
     dispatcher.add_handler(CommandHandler('start', start))
     dispatcher.add_handler(CommandHandler('actual', send_actual_changes))
     dispatcher.add_handler(CommandHandler('help', help))
+    dispatcher.add_handler(CommandHandler('rate', rate))
     threading.Thread(target=fetch_tomorrow_shedule, args=(updater.bot,), daemon=True).start()
     updater.start_polling()
     updater.idle()
